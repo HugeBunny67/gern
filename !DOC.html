@@ -1,0 +1,2829 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0a0b0f">
+  <title>PhotoTournament</title>
+  <style>
+    :root {
+      --bg: #0a0b0f;
+      --surface: #141720;
+      --surface-2: #1c202d;
+      --border: #272c3d;
+      --text: #f4f6fb;
+      --muted: #939bb0;
+      --accent: #5b7cfa;
+      --accent-2: #7c5cff;
+      --green: #34d399;
+      --gold: #fbbf24;
+      --silver: #cbd5e1;
+      --bronze: #d97706;
+      --danger: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior-y: contain;
+      min-height: 100%;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      min-height: 100dvh;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* SETUP SCREEN */
+    #setup-screen {
+      padding: calc(14px + env(safe-area-inset-top)) 16px calc(76px + env(safe-area-inset-bottom));
+      max-width: 620px;
+      margin: 0 auto;
+      gap: 14px;
+    }
+
+    .setup-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #fff 20%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .history-pill-btn {
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .history-pill-btn:active {
+      background: var(--surface-2);
+      transform: scale(0.97);
+    }
+
+    .hero-sub {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .upload-box {
+      background: linear-gradient(180deg, rgba(91, 124, 250, 0.14), rgba(124, 92, 255, 0.08));
+      border: 2px dashed rgba(91, 124, 250, 0.55);
+      border-radius: 20px;
+      padding: 20px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.15s ease;
+    }
+
+    .upload-box:active { transform: scale(0.985); }
+    .upload-icon { font-size: 32px; line-height: 1; }
+    .upload-title { font-size: 17px; font-weight: 700; }
+    .upload-sub { font-size: 13px; color: var(--muted); }
+
+    .progress-card {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      gap: 8px;
+      flex-direction: column;
+    }
+
+    .progress-card.active { display: flex; }
+
+    .progress-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 7px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      border-radius: 999px;
+      transition: width 0.15s ease;
+    }
+
+    .photos-panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .photos-panel.active { display: flex; }
+
+    .photos-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .photos-count { font-size: 14px; font-weight: 700; }
+
+    .clear-btn {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--danger);
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(248, 113, 113, 0.12);
+    }
+
+    .thumb-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+      gap: 8px;
+      max-height: 210px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .thumb-item {
+      position: relative;
+      aspect-ratio: 1;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .thumb-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumb-del {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mode-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .mode-card {
+      text-align: left;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .mode-card.selected {
+      border-color: var(--accent);
+      background: rgba(91, 124, 250, 0.12);
+    }
+
+    .mode-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-title { font-size: 16px; font-weight: 700; }
+
+    .mode-est {
+      font-size: 12px;
+      font-weight: 600;
+      color: #a5b4fc;
+      background: rgba(91, 124, 250, 0.16);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .mode-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.38;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 16px;
+      border-radius: 16px;
+      font-size: 17px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(91, 124, 250, 0.35);
+      transition: opacity 0.15s ease, transform 0.12s ease;
+    }
+
+    .primary-btn:active:not(:disabled) { transform: scale(0.985); }
+    .primary-btn:disabled { opacity: 0.4; box-shadow: none; cursor: not-allowed; }
+
+    .privacy-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* HISTORY SCREEN */
+    #history-screen {
+      padding: calc(14px + env(safe-area-inset-top)) 14px calc(76px + env(safe-area-inset-bottom));
+      max-width: 680px;
+      margin: 0 auto;
+      gap: 14px;
+    }
+
+    .hist-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hist-topbar h2 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .hist-note {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .hist-empty {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 18px;
+      padding: 34px 18px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .hist-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hist-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hist-card-main {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .hist-collage {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 3px;
+      width: 92px;
+      height: 76px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0b0d12;
+      flex-shrink: 0;
+    }
+
+    .hist-collage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .hist-collage img.c1 {
+      grid-row: 1 / 3;
+      grid-column: 1 / 2;
+    }
+
+    .hist-collage.count-2 {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr;
+    }
+    .hist-collage.count-2 img.c1 { grid-row: 1 / 2; }
+
+    .hist-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hist-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hist-meta {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .hist-actions {
+      display: flex;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 9px;
+    }
+
+    .hist-btn {
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .hist-btn.open {
+      flex: 1;
+      background: rgba(91, 124, 250, 0.16);
+      border-color: rgba(91, 124, 250, 0.4);
+      color: #c7d2fe;
+    }
+
+    .hist-btn.del {
+      color: var(--danger);
+      background: rgba(248, 113, 113, 0.1);
+      border-color: rgba(248, 113, 113, 0.25);
+    }
+
+    /* ARENA SCREEN */
+    #arena-screen.active {
+      height: 100dvh;
+      overflow: hidden;
+      padding: calc(8px + env(safe-area-inset-top)) 10px calc(56px + env(safe-area-inset-bottom));
+      gap: 8px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .arena-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 38px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      padding: 7px 11px;
+      border-radius: 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .arena-status {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .stage-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .stage-sub { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+    .arena-progress {
+      width: 100%;
+      height: 4px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .arena-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      transition: width 0.2s ease;
+    }
+
+    .arena-cards {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+    }
+
+    .battle-card {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      background: #0f1118;
+      border-radius: 16px;
+      border: 2px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+      touch-action: manipulation;
+    }
+
+    .battle-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .battle-card.chosen {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.32);
+      transform: scale(0.985);
+    }
+
+    .card-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(10, 11, 15, 0.74);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+      pointer-events: none;
+    }
+
+    .zoom-pill {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: rgba(15, 17, 25, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      z-index: 3;
+    }
+
+    .zoom-pill:active { transform: scale(0.94); }
+
+    .vs-badge {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 4;
+      pointer-events: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: #141720;
+      border: 2px solid var(--border);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+    }
+
+    /* RESULTS SCREEN */
+    #results-screen {
+      padding: calc(14px + env(safe-area-inset-top)) 14px calc(78px + env(safe-area-inset-bottom));
+      max-width: 720px;
+      margin: 0 auto;
+      gap: 14px;
+    }
+
+    .results-topbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .results-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .results-title-row h2 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .saved-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--green);
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .results-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .podium {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .champ-card {
+      background: linear-gradient(180deg, rgba(251, 191, 36, 0.14), rgba(20, 23, 32, 0.95));
+      border: 2px solid rgba(251, 191, 36, 0.65);
+      border-radius: 20px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .champ-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .champ-badge { font-size: 16px; font-weight: 800; color: var(--gold); }
+
+    .champ-img-wrap {
+      width: 100%;
+      height: 300px;
+      background: #0b0d12;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .champ-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .champ-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .meta-stack {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .file-name {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stat-line { font-size: 12px; color: var(--muted); }
+
+    .save-btn {
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .runners-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .runner-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .runner-card.rank-2 { border-color: rgba(203, 213, 225, 0.5); }
+    .runner-card.rank-3 { border-color: rgba(217, 119, 6, 0.55); }
+    .runner-badge { font-size: 14px; font-weight: 800; }
+
+    .runner-img-wrap {
+      width: 100%;
+      aspect-ratio: 1;
+      background: #0b0d12;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .runner-img-wrap img { width: 100%; height: 100%; object-fit: contain; }
+
+    .full-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .view-switch {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .view-opt {
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .view-opt.active { background: var(--surface-2); color: #fff; }
+
+    .ranking-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .rank-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .rank-row:active { background: var(--surface-2); }
+
+    .rank-num {
+      width: 34px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .rank-num.top1 { color: var(--gold); }
+    .rank-num.top2 { color: var(--silver); }
+    .rank-num.top3 { color: var(--bronze); }
+
+    .rank-thumb {
+      width: 62px;
+      height: 62px;
+      border-radius: 10px;
+      background: #0b0d12;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rank-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+    .rank-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .rank-stage { font-size: 13px; font-weight: 700; color: #e2e8f0; }
+
+    .rank-detail {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .rank-open-hint { font-size: 18px; color: var(--muted); padding: 4px; }
+
+    .ranking-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .grid-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+    }
+
+    .grid-img-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      background: #0b0d12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .grid-img-box img { width: 100%; height: 100%; object-fit: contain; }
+
+    .grid-rank-pill {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(10, 11, 15, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .grid-meta {
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    /* LIGHTBOX */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: #000;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lb-topbar {
+      padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 5;
+      flex-shrink: 0;
+    }
+
+    .lb-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .lb-top-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+    .lb-pill {
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .lb-stage {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .lb-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+      transform-origin: center center;
+      will-change: transform;
+      pointer-events: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .lb-hint {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.58);
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 11px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .lb-bottombar {
+      padding: 10px 12px calc(18px + env(safe-area-inset-bottom));
+      display: flex;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 5;
+      flex-shrink: 0;
+    }
+
+    .lb-btn {
+      flex: 1;
+      padding: 13px 10px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      background: var(--surface-2);
+      color: #fff;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .lb-btn.choose {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      border-color: transparent;
+    }
+
+    .lb-btn.primary { background: var(--accent); border-color: transparent; }
+    .lb-btn:disabled { opacity: 0.35; }
+  </style>
+</head>
+<body>
+
+  <section id="setup-screen" class="screen active">
+    <div class="setup-topbar">
+      <h1 class="brand-title" id="hero-title">PhotoTournament</h1>
+      <button type="button" id="history-open-btn" class="history-pill-btn"></button>
+    </div>
+    <p class="hero-sub" id="hero-sub"></p>
+
+    <input type="file" id="file-input" accept="image/*" multiple hidden>
+
+    <button type="button" id="upload-trigger" class="upload-box">
+      <div class="upload-icon" id="upload-icon"></div>
+      <div class="upload-title" id="upload-title"></div>
+      <div class="upload-sub" id="upload-sub"></div>
+    </button>
+
+    <div id="import-progress" class="progress-card">
+      <div class="progress-row">
+        <span id="import-label"></span>
+        <span id="import-text">0 / 0</span>
+      </div>
+      <div class="bar-track"><div id="import-fill" class="bar-fill"></div></div>
+    </div>
+
+    <div id="photos-panel" class="photos-panel">
+      <div class="photos-header">
+        <span class="photos-count" id="photos-count"></span>
+        <button type="button" id="clear-photos" class="clear-btn"></button>
+      </div>
+      <div id="thumb-strip" class="thumb-strip"></div>
+    </div>
+
+    <div class="mode-group">
+      <div class="section-label" id="mode-label"></div>
+
+      <button type="button" class="mode-card selected" data-mode="knockout">
+        <div class="mode-top">
+          <span class="mode-title" id="mode-ko-title"></span>
+          <span class="mode-est" id="est-knockout"></span>
+        </div>
+        <div class="mode-desc" id="mode-ko-desc"></div>
+      </button>
+
+      <button type="button" class="mode-card" data-mode="swiss">
+        <div class="mode-top">
+          <span class="mode-title" id="mode-sw-title"></span>
+          <span class="mode-est" id="est-swiss"></span>
+        </div>
+        <div class="mode-desc" id="mode-sw-desc"></div>
+      </button>
+    </div>
+
+    <button type="button" id="start-btn" class="primary-btn" disabled></button>
+    <div class="privacy-note" id="privacy-note"></div>
+  </section>
+
+  <section id="history-screen" class="screen">
+    <div class="hist-topbar">
+      <h2 id="hist-heading"></h2>
+      <button type="button" id="hist-back-btn" class="icon-btn"></button>
+    </div>
+    <div class="hist-note" id="hist-note"></div>
+    <div id="hist-list" class="hist-list"></div>
+  </section>
+
+  <section id="arena-screen" class="screen">
+    <div class="arena-header">
+      <button type="button" id="undo-btn" class="icon-btn" disabled></button>
+      <div class="arena-status">
+        <div class="stage-title" id="arena-stage"></div>
+        <div class="stage-sub" id="arena-sub"></div>
+      </div>
+      <button type="button" id="quit-btn" class="icon-btn"></button>
+    </div>
+
+    <div class="arena-progress">
+      <div class="arena-progress-fill" id="arena-progress-fill"></div>
+    </div>
+
+    <div class="arena-cards">
+      <div class="battle-card" id="card-a">
+        <img id="img-a" alt="">
+        <div class="card-tag" id="tag-a"></div>
+        <button type="button" class="zoom-pill" id="zoom-a"></button>
+      </div>
+
+      <div class="vs-badge">VS</div>
+
+      <div class="battle-card" id="card-b">
+        <img id="img-b" alt="">
+        <div class="card-tag" id="tag-b"></div>
+        <button type="button" class="zoom-pill" id="zoom-b"></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="results-screen" class="screen">
+    <div class="results-topbar">
+      <div class="results-title-row">
+        <h2 id="results-heading"></h2>
+        <span class="saved-badge" id="res-saved-badge"></span>
+      </div>
+      <div class="results-actions">
+        <button type="button" id="res-history-btn" class="icon-btn"></button>
+        <button type="button" id="undo-final-btn" class="icon-btn"></button>
+        <button type="button" id="res-rename-btn" class="icon-btn"></button>
+        <button type="button" id="replay-same-btn" class="icon-btn"></button>
+        <button type="button" id="new-photos-btn" class="icon-btn"></button>
+      </div>
+    </div>
+
+    <div id="podium" class="podium"></div>
+
+    <div class="full-top-bar">
+      <div class="section-label" id="full-top-title"></div>
+      <div class="view-switch">
+        <button type="button" class="view-opt active" data-view="list" id="view-list-btn"></button>
+        <button type="button" class="view-opt" data-view="grid" id="view-grid-btn"></button>
+      </div>
+    </div>
+
+    <div id="full-ranking-container" class="ranking-list"></div>
+  </section>
+
+  <div id="lightbox" class="lightbox" aria-hidden="true">
+    <div class="lb-topbar">
+      <div class="lb-title" id="lb-title"></div>
+      <div class="lb-top-actions">
+        <button type="button" class="lb-pill" id="lb-zoom-toggle"></button>
+        <button type="button" class="lb-pill" id="lb-close"></button>
+      </div>
+    </div>
+
+    <div class="lb-stage" id="lb-stage">
+      <img id="lb-img" alt="">
+      <div class="lb-hint" id="lb-hint"></div>
+    </div>
+
+    <div class="lb-bottombar" id="lb-bottombar"></div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const E = {
+    cam: String.fromCodePoint(0x1F4F7),
+    zoom: String.fromCodePoint(0x1F50D),
+    trophy: String.fromCodePoint(0x1F3C6),
+    silver: String.fromCodePoint(0x1F948),
+    bronze: String.fromCodePoint(0x1F949),
+    chart: String.fromCodePoint(0x1F4CA),
+    lock: String.fromCodePoint(0x1F512),
+    save: String.fromCodePoint(0x1F4BE),
+    replay: String.fromCodePoint(0x1F501),
+    books: String.fromCodePoint(0x1F4DA),
+    pencil: '\u270F\uFE0F',
+    check: '\u2705',
+    checkPlain: '\u2713',
+    close: '\u2715',
+    undo: '\u21A9',
+    swap: '\u21C4',
+    prev: '\u25C0',
+    next: '\u25B6',
+    dot: '\u2022',
+    dash: '\u2014'
+  };
+
+  const T_TXT = {
+    appTitle: '\u0424\u043E\u0442\u043E\u0422\u0443\u0440\u043D\u0438\u0440',
+    heroSub: '\u0417\u0430\u0433\u0440\u0443\u0437\u0438 \u043F\u0430\u0447\u043A\u0443 \u0444\u043E\u0442\u043E, \u0432\u044B\u0431\u0438\u0440\u0430\u0439 \u043B\u0443\u0447\u0448\u0435\u0435 \u0438\u0437 \u043F\u0430\u0440\u044B \u0438 \u043F\u043E\u043B\u0443\u0447\u0438 \u0432\u0435\u0441\u044C \u0442\u043E\u043F',
+    pickPhotos: '\u0412\u044B\u0431\u0440\u0430\u0442\u044C \u0444\u043E\u0442\u043E \u0438\u0437 \u0433\u0430\u043B\u0435\u0440\u0435\u0438',
+    addMorePhotos: '\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0435\u0449\u0451 \u0444\u043E\u0442\u043E',
+    uploadSub: '\u041C\u043E\u0436\u043D\u043E \u0432\u044B\u0431\u0440\u0430\u0442\u044C \u0441\u0440\u0430\u0437\u0443 50+ \u0448\u0442\u0443\u043A',
+    processing: '\u041E\u0431\u0440\u0430\u0431\u043E\u0442\u043A\u0430 \u0444\u043E\u0442\u043E...',
+    loaded: '\u0417\u0430\u0433\u0440\u0443\u0436\u0435\u043D\u043E',
+    photoWord: '\u0444\u043E\u0442\u043E',
+    clearAll: '\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u0441\u0451',
+    modeLabel: '\u0420\u0435\u0436\u0438\u043C \u0442\u0443\u0440\u043D\u0438\u0440\u0430',
+    modeKoTitle: '\u0422\u0443\u0440\u043D\u0438\u0440 \u043D\u0430 \u0432\u044B\u043B\u0435\u0442',
+    modeKoDesc: '\u0411\u044B\u0441\u0442\u0440\u0430\u044F \u0441\u0435\u0442\u043A\u0430 \u0434\u043E \u0444\u0438\u043D\u0430\u043B\u0430 + \u043C\u0430\u0442\u0447 \u0437\u0430 3-\u0435 \u043C\u0435\u0441\u0442\u043E. \u0412\u0435\u0441\u044C \u0442\u043E\u043F \u043F\u043E \u0440\u0430\u0443\u043D\u0434\u0430\u043C.',
+    modeSwTitle: '\u0422\u043E\u0447\u043D\u044B\u0439 \u0432\u0435\u0441\u044C \u0442\u043E\u043F (\u0428\u0432\u0435\u0439\u0446\u0430\u0440\u043A\u0430)',
+    modeSwDesc: '\u0412\u0441\u0435 \u0444\u043E\u0442\u043E \u0438\u0433\u0440\u0430\u044E\u0442 \u043D\u0435\u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0442\u0443\u0440\u043E\u0432 \u0441 \u0440\u0430\u0432\u043D\u044B\u043C\u0438 \u0441\u043E\u043F\u0435\u0440\u043D\u0438\u043A\u0430\u043C\u0438 \u0434\u043B\u044F \u0447\u0435\u0441\u0442\u043D\u043E\u0433\u043E \u0442\u043E\u043F\u0430.',
+    choicesWord: '\u0432\u044B\u0431\u043E\u0440\u043E\u0432',
+    toursShort: '\u0442\u0443\u0440.',
+    need2: '\u0412\u044B\u0431\u0435\u0440\u0438 \u043C\u0438\u043D\u0438\u043C\u0443\u043C 2 \u0444\u043E\u0442\u043E',
+    need1More: '\u0414\u043E\u0431\u0430\u0432\u044C \u0435\u0449\u0451 1 \u0444\u043E\u0442\u043E',
+    start: '\u041D\u0430\u0447\u0430\u0442\u044C \u0442\u0443\u0440\u043D\u0438\u0440',
+    privacy: '\u0424\u043E\u0442\u043E \u043D\u0438\u043A\u0443\u0434\u0430 \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u044E\u0442\u0441\u044F \u2014 \u0432\u0441\u0451 \u0440\u0430\u0431\u043E\u0442\u0430\u0435\u0442 \u0432\u043D\u0443\u0442\u0440\u0438 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0430.',
+    undo: '\u041E\u0442\u043C\u0435\u043D\u0438\u0442\u044C',
+    quit: '\u0412\u044B\u0439\u0442\u0438',
+    optionA: '\u0412\u0430\u0440\u0438\u0430\u043D\u0442 \u0410',
+    optionB: '\u0412\u0430\u0440\u0438\u0430\u043D\u0442 \u0411',
+    letterA: '\u0410',
+    letterB: '\u0411',
+    zoomBtn: '\u041A\u0440\u0443\u043F\u043D\u0435\u0435',
+    pairWord: '\u041F\u0430\u0440\u0430',
+    ofWord: '\u0438\u0437',
+    totalCap: '\u0412\u0441\u0435\u0433\u043E',
+    totalLow: '\u0432\u0441\u0435\u0433\u043E',
+    playinFull: '\u041E\u0442\u0431\u043E\u0440\u043E\u0447\u043D\u044B\u0439 \u0440\u0430\u0443\u043D\u0434',
+    playinShort: '\u041E\u0442\u0431\u043E\u0440',
+    finalWord: '\u0424\u0438\u043D\u0430\u043B',
+    finalsGen: '\u0444\u0438\u043D\u0430\u043B\u0430',
+    thirdMatch: '\u041C\u0430\u0442\u0447 \u0437\u0430 3-\u0435 \u043C\u0435\u0441\u0442\u043E',
+    tourWord: '\u0422\u0443\u0440',
+    roundWord: '\u0420\u0430\u0443\u043D\u0434',
+    resultsHeading: '\u0418\u0442\u043E\u0433\u0438 \u0442\u0443\u0440\u043D\u0438\u0440\u0430',
+    back: '\u041D\u0430\u0437\u0430\u0434',
+    again: '\u0415\u0449\u0451 \u0440\u0430\u0437',
+    newTour: '\u041D\u043E\u0432\u044B\u0439 \u0442\u0443\u0440\u043D\u0438\u0440',
+    fullTop: '\u0412\u0435\u0441\u044C \u0442\u043E\u043F',
+    listView: '\u0421\u043F\u0438\u0441\u043E\u043A',
+    gridView: '\u041F\u043B\u0438\u0442\u043A\u0430',
+    winner: '\u041F\u043E\u0431\u0435\u0434\u0438\u0442\u0435\u043B\u044C',
+    champion: '\u0427\u0435\u043C\u043F\u0438\u043E\u043D \u0442\u0443\u0440\u043D\u0438\u0440\u0430',
+    finalist: '\u0424\u0438\u043D\u0430\u043B\u0438\u0441\u0442',
+    place: '\u043C\u0435\u0441\u0442\u043E',
+    thirdWinner: '\u041F\u043E\u0431\u0435\u0434\u0438\u0442\u0435\u043B\u044C \u0437\u0430 3-\u0435 \u043C\u0435\u0441\u0442\u043E',
+    semifinalist: '\u041F\u043E\u043B\u0443\u0444\u0438\u043D\u0430\u043B\u0438\u0441\u0442',
+    lostTo: '\u0443\u0441\u0442\u0443\u043F\u0438\u043B',
+    save: '\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C',
+    winsCap: '\u041F\u043E\u0431\u0435\u0434',
+    lossesCap: '\u041F\u043E\u0440\u0430\u0436\u0435\u043D\u0438\u0439',
+    ptsShort: '\u043E\u0447\u043A.',
+    winShort: '\u043F\u043E\u0431.',
+    lossShort: '\u043F\u043E\u0440.',
+    bhShort: '\u0411\u0443\u0445\u0433.',
+    close: '\u0417\u0430\u043A\u0440\u044B\u0442\u044C',
+    zoomHint: '\u0429\u0438\u043F\u043E\u043A \u0438\u043B\u0438 \u0434\u0432\u043E\u0439\u043D\u043E\u0439 \u0442\u0430\u043F \u0434\u043B\u044F \u0437\u0443\u043C\u0430',
+    opponent: '\u0421\u043E\u043F\u0435\u0440\u043D\u0438\u043A',
+    choose: '\u0412\u044B\u0431\u0440\u0430\u0442\u044C',
+    prevShort: '\u041F\u0440\u0435\u0434.',
+    nextShort: '\u0421\u043B\u0435\u0434.',
+    swipeHint: '\u0421\u0432\u0430\u0439\u043F \u0432\u043B\u0435\u0432\u043E/\u0432\u043F\u0440\u0430\u0432\u043E',
+    confirmClear: '\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u044B\u0435 \u0444\u043E\u0442\u043E \u0434\u043B\u044F \u043D\u043E\u0432\u043E\u0433\u043E \u0442\u0443\u0440\u043D\u0438\u0440\u0430?',
+    confirmQuit: '\u0412\u044B\u0439\u0442\u0438 \u0438\u0437 \u0442\u0443\u0440\u043D\u0438\u0440\u0430?',
+    skippedFiles: '\u041F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043E \u0444\u0430\u0439\u043B\u043E\u0432',
+    historyWord: '\u0418\u0441\u0442\u043E\u0440\u0438\u044F',
+    historyTitle: '\u0418\u0441\u0442\u043E\u0440\u0438\u044F \u0442\u043E\u043F\u043E\u0432',
+    historyEmpty: '\u041F\u043E\u043A\u0430 \u043D\u0435\u0442 \u0437\u0430\u0432\u0435\u0440\u0448\u0451\u043D\u043D\u044B\u0445 \u0442\u043E\u043F\u043E\u0432',
+    historyNote: '\u0417\u0430\u0432\u0435\u0440\u0448\u0451\u043D\u043D\u044B\u0435 \u0442\u043E\u043F\u044B \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u044E\u0442\u0441\u044F \u0437\u0434\u0435\u0441\u044C \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438.',
+    savedToHistory: '\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E \u0432 \u0438\u0441\u0442\u043E\u0440\u0438\u044E',
+    toMain: '\u041D\u0430 \u0433\u043B\u0430\u0432\u043D\u0443\u044E',
+    openTop: '\u041E\u0442\u043A\u0440\u044B\u0442\u044C',
+    renameShort: '\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435',
+    promptRename: '\u041D\u043E\u0432\u043E\u0435 \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u0442\u043E\u043F\u0430:',
+    confirmDelHist: '\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u044D\u0442\u043E\u0442 \u0442\u043E\u043F \u0438\u0437 \u0438\u0441\u0442\u043E\u0440\u0438\u0438?',
+    defaultTop: '\u0422\u043E\u043F',
+    koShort: '\u041D\u0430 \u0432\u044B\u043B\u0435\u0442',
+    swShort: '\u0428\u0432\u0435\u0439\u0446\u0430\u0440\u043A\u0430',
+    confirmReplaceDraft: '\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C \u0442\u0435\u043A\u0443\u0449\u0438\u0439 \u043D\u0435\u0437\u0430\u043A\u043E\u043D\u0447\u0435\u043D\u043D\u044B\u0439 \u0442\u0443\u0440\u043D\u0438\u0440?'
+  };
+
+  // Shared pool of all photo blobs referenced by draft OR history
+  const photoPool = new Map(); // id -> { id, name, blob, url, width, height }
+  const originalFiles = new Map();
+  let draftPhotos = []; // array of photo IDs queued for next/current tournament
+  let historyList = []; // sorted newest first
+  let viewingRecord = null; // currently displayed record on Results screen
+  let returnFromHistory = false; // true if opened Results from History screen
+
+  let selectedMode = 'knockout';
+  let resultsView = 'list';
+  let isImporting = false;
+  let isTransitioning = false;
+  let T = null;
+  let undoStack = [];
+  const sharedCanvas = document.createElement('canvas');
+
+  // IndexedDB v2
+  const DB_NAME = 'photobattle_v1';
+  const DB_VER = 2;
+  let dbPromise = null;
+
+  function getDB() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve) => {
+      try {
+        if (!window.indexedDB) { resolve(null); return; }
+        const req = indexedDB.open(DB_NAME, DB_VER);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' });
+          if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
+          if (!db.objectStoreNames.contains('history')) db.createObjectStore('history', { keyPath: 'id' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+    return dbPromise;
+  }
+
+  async function idbPutPhoto(item, order) {
+    try {
+      const db = await getDB();
+      if (!db) return;
+      db.transaction('photos', 'readwrite').objectStore('photos').put({
+        id: item.id, name: item.name, blob: item.blob, width: item.width, height: item.height, order
+      });
+    } catch (_) {}
+  }
+
+  async function idbDeletePhotos(ids) {
+    try {
+      const db = await getDB();
+      if (!db || !ids.length) return;
+      const tx = db.transaction('photos', 'readwrite');
+      const store = tx.objectStore('photos');
+      for (const id of ids) store.delete(id);
+    } catch (_) {}
+  }
+
+  async function idbSaveSession() {
+    try {
+      const db = await getDB();
+      if (!db) return;
+      const tx = db.transaction('meta', 'readwrite');
+      tx.objectStore('meta').put({
+        key: 'session',
+        draftPhotoIds: draftPhotos,
+        T,
+        undoStack: undoStack.slice(-40),
+        selectedMode
+      });
+    } catch (_) {}
+  }
+
+  async function idbPutHistory(record) {
+    try {
+      const db = await getDB();
+      if (!db) return;
+      db.transaction('history', 'readwrite').objectStore('history').put(record);
+    } catch (_) {}
+  }
+
+  async function idbDeleteHistory(id) {
+    try {
+      const db = await getDB();
+      if (!db) return;
+      db.transaction('history', 'readwrite').objectStore('history').delete(id);
+    } catch (_) {}
+  }
+
+  async function idbLoadAll() {
+    try {
+      const db = await getDB();
+      if (!db) return null;
+      return await new Promise((resolve) => {
+        const tx = db.transaction(['photos', 'meta', 'history'], 'readonly');
+        const photosReq = tx.objectStore('photos').getAll();
+        const metaReq = tx.objectStore('meta').get('session');
+        const histReq = tx.objectStore('history').getAll();
+        let loadedPhotos = [];
+        let loadedMeta = null;
+        let loadedHistory = [];
+        photosReq.onsuccess = () => { loadedPhotos = photosReq.result || []; };
+        metaReq.onsuccess = () => { loadedMeta = metaReq.result || null; };
+        histReq.onsuccess = () => { loadedHistory = histReq.result || []; };
+        tx.oncomplete = () => resolve({ photos: loadedPhotos, meta: loadedMeta, history: loadedHistory });
+        tx.onerror = () => resolve(null);
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // Garbage-collect photo blobs no longer used by draft, active T, or any saved history
+  async function gcUnusedPhotos() {
+    const keep = new Set(draftPhotos);
+    if (T && T.stats) {
+      for (const id of Object.keys(T.stats)) keep.add(id);
+    }
+    for (const h of historyList) {
+      if (h.stats) {
+        for (const id of Object.keys(h.stats)) keep.add(id);
+      }
+      for (const r of (h.finalRanking || [])) keep.add(r.id);
+    }
+    const toDelete = [];
+    for (const [id, p] of photoPool.entries()) {
+      if (!keep.has(id)) {
+        URL.revokeObjectURL(p.url);
+        photoPool.delete(id);
+        originalFiles.delete(id);
+        toDelete.push(id);
+      }
+    }
+    if (toDelete.length) await idbDeletePhotos(toDelete);
+  }
+
+  // DOM refs
+  const setupScreen = document.getElementById('setup-screen');
+  const historyScreen = document.getElementById('history-screen');
+  const arenaScreen = document.getElementById('arena-screen');
+  const resultsScreen = document.getElementById('results-screen');
+
+  const historyOpenBtn = document.getElementById('history-open-btn');
+  const histBackBtn = document.getElementById('hist-back-btn');
+  const histListEl = document.getElementById('hist-list');
+
+  const fileInput = document.getElementById('file-input');
+  const uploadTrigger = document.getElementById('upload-trigger');
+  const uploadTitle = document.getElementById('upload-title');
+  const importProgress = document.getElementById('import-progress');
+  const importText = document.getElementById('import-text');
+  const importFill = document.getElementById('import-fill');
+  const photosPanel = document.getElementById('photos-panel');
+  const photosCountEl = document.getElementById('photos-count');
+  const clearPhotosBtn = document.getElementById('clear-photos');
+  const thumbStrip = document.getElementById('thumb-strip');
+  const startBtn = document.getElementById('start-btn');
+  const estKnockoutEl = document.getElementById('est-knockout');
+  const estSwissEl = document.getElementById('est-swiss');
+
+  const undoBtn = document.getElementById('undo-btn');
+  const quitBtn = document.getElementById('quit-btn');
+  const arenaStageEl = document.getElementById('arena-stage');
+  const arenaSubEl = document.getElementById('arena-sub');
+  const arenaProgressFill = document.getElementById('arena-progress-fill');
+  const cardA = document.getElementById('card-a');
+  const cardB = document.getElementById('card-b');
+  const imgA = document.getElementById('img-a');
+  const imgB = document.getElementById('img-b');
+  const zoomA = document.getElementById('zoom-a');
+  const zoomB = document.getElementById('zoom-b');
+
+  const resultsHeading = document.getElementById('results-heading');
+  const resSavedBadge = document.getElementById('res-saved-badge');
+  const resHistoryBtn = document.getElementById('res-history-btn');
+  const undoFinalBtn = document.getElementById('undo-final-btn');
+  const resRenameBtn = document.getElementById('res-rename-btn');
+  const replaySameBtn = document.getElementById('replay-same-btn');
+  const newPhotosBtn = document.getElementById('new-photos-btn');
+  const podiumEl = document.getElementById('podium');
+  const fullTopTitle = document.getElementById('full-top-title');
+  const fullRankingContainer = document.getElementById('full-ranking-container');
+
+  const lightbox = document.getElementById('lightbox');
+  const lbTitle = document.getElementById('lb-title');
+  const lbZoomToggle = document.getElementById('lb-zoom-toggle');
+  const lbClose = document.getElementById('lb-close');
+  const lbStage = document.getElementById('lb-stage');
+  const lbImg = document.getElementById('lb-img');
+  const lbHint = document.getElementById('lb-hint');
+  const lbBottombar = document.getElementById('lb-bottombar');
+
+  function applyStaticTexts() {
+    document.title = T_TXT.appTitle;
+    document.getElementById('hero-title').textContent = T_TXT.appTitle;
+    document.getElementById('hero-sub').textContent = T_TXT.heroSub;
+    document.getElementById('upload-icon').textContent = E.cam;
+    uploadTitle.textContent = T_TXT.pickPhotos;
+    document.getElementById('upload-sub').textContent = T_TXT.uploadSub;
+    document.getElementById('import-label').textContent = T_TXT.processing;
+    clearPhotosBtn.textContent = T_TXT.clearAll;
+    document.getElementById('mode-label').textContent = T_TXT.modeLabel;
+    document.getElementById('mode-ko-title').textContent = `${E.trophy} ${T_TXT.modeKoTitle}`;
+    document.getElementById('mode-ko-desc').textContent = T_TXT.modeKoDesc;
+    document.getElementById('mode-sw-title').textContent = `${E.chart} ${T_TXT.modeSwTitle}`;
+    document.getElementById('mode-sw-desc').textContent = T_TXT.modeSwDesc;
+    document.getElementById('privacy-note').textContent = `${E.lock} ${T_TXT.privacy}`;
+
+    document.getElementById('hist-heading').textContent = `${E.books} ${T_TXT.historyTitle}`;
+    histBackBtn.textContent = `${E.undo} ${T_TXT.toMain}`;
+    document.getElementById('hist-note').textContent = T_TXT.historyNote;
+
+    undoBtn.textContent = `${E.undo} ${T_TXT.undo}`;
+    quitBtn.textContent = `${E.close} ${T_TXT.quit}`;
+    document.getElementById('tag-a').textContent = T_TXT.optionA;
+    document.getElementById('tag-b').textContent = T_TXT.optionB;
+    zoomA.textContent = `${E.zoom} ${T_TXT.zoomBtn}`;
+    zoomB.textContent = `${E.zoom} ${T_TXT.zoomBtn}`;
+
+    resSavedBadge.textContent = `${E.checkPlain} ${T_TXT.savedToHistory}`;
+    resHistoryBtn.textContent = `${E.books} ${T_TXT.historyWord}`;
+    undoFinalBtn.textContent = `${E.undo} ${T_TXT.back}`;
+    resRenameBtn.textContent = `${E.pencil} ${T_TXT.renameShort}`;
+    replaySameBtn.textContent = `${E.replay} ${T_TXT.again}`;
+    newPhotosBtn.textContent = `${E.cam} ${T_TXT.newTour}`;
+    document.getElementById('view-list-btn').textContent = T_TXT.listView;
+    document.getElementById('view-grid-btn').textContent = T_TXT.gridView;
+
+    lbZoomToggle.textContent = `${E.zoom} 2x`;
+    lbClose.textContent = `${E.close} ${T_TXT.close}`;
+  }
+
+  function updateHistoryBadge() {
+    historyOpenBtn.textContent = `${E.books} ${T_TXT.historyWord} (${historyList.length})`;
+  }
+
+  function showScreen(name) {
+    setupScreen.classList.toggle('active', name === 'setup');
+    historyScreen.classList.toggle('active', name === 'history');
+    arenaScreen.classList.toggle('active', name === 'arena');
+    resultsScreen.classList.toggle('active', name === 'results');
+    if (name !== 'arena') window.scrollTo(0, 0);
+  }
+
+  function photoById(id) {
+    return photoPool.get(id);
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, s => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[s]));
+  }
+
+  function formatDate(ts) {
+    try {
+      return new Intl.DateTimeFormat('ru-RU', {
+        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+      }).format(new Date(ts));
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function calcSwissRounds(n) {
+    if (n <= 1) return 0;
+    if (n <= 4) return n - 1;
+    return Math.min(7, Math.max(3, Math.ceil(Math.log2(n))));
+  }
+
+  function compressImage(file) {
+    return new Promise((resolve, reject) => {
+      const rawUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const MAX = 1400;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (!w || !h) {
+            URL.revokeObjectURL(rawUrl);
+            reject(new Error('bad dimensions'));
+            return;
+          }
+          if (w > MAX || h > MAX) {
+            if (w >= h) {
+              h = Math.max(1, Math.round((h * MAX) / w));
+              w = MAX;
+            } else {
+              w = Math.max(1, Math.round((w * MAX) / h));
+              h = MAX;
+            }
+          }
+          sharedCanvas.width = w;
+          sharedCanvas.height = h;
+          const ctx = sharedCanvas.getContext('2d', { alpha: false });
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(rawUrl);
+          img.src = '';
+          sharedCanvas.toBlob((blob) => {
+            sharedCanvas.width = 1;
+            sharedCanvas.height = 1;
+            if (!blob) reject(new Error('toBlob failed'));
+            else resolve({ blob, width: w, height: h });
+          }, 'image/jpeg', 0.86);
+        } catch (err) {
+          URL.revokeObjectURL(rawUrl);
+          reject(err);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(rawUrl);
+        reject(new Error('load error'));
+      };
+      img.src = rawUrl;
+    });
+  }
+
+  async function handleFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length || isImporting) return;
+    isImporting = true;
+    importProgress.classList.add('active');
+    startBtn.disabled = true;
+
+    let skipped = 0;
+    const total = files.length;
+    for (let i = 0; i < total; i++) {
+      importText.textContent = `${i + 1} / ${total}`;
+      importFill.style.width = `${Math.round(((i + 1) / total) * 100)}%`;
+
+      const f = files[i];
+      try {
+        const { blob, width, height } = await compressImage(f);
+        const id = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+        const url = URL.createObjectURL(blob);
+        const item = { id, name: f.name || `Photo ${draftPhotos.length + 1}`, blob, url, width, height };
+        photoPool.set(id, item);
+        draftPhotos.push(id);
+        originalFiles.set(id, f);
+        await idbPutPhoto(item, Date.now());
+      } catch (_) {
+        skipped++;
+      }
+      await new Promise(r => setTimeout(r, 12));
+    }
+
+    isImporting = false;
+    importProgress.classList.remove('active');
+    importFill.style.width = '0%';
+    idbSaveSession();
+    updateSetupUI();
+
+    if (skipped > 0) alert(`${T_TXT.skippedFiles}: ${skipped}`);
+  }
+
+  function updateSetupUI() {
+    updateHistoryBadge();
+    const n = draftPhotos.length;
+    photosPanel.classList.toggle('active', n > 0);
+    photosCountEl.textContent = `${T_TXT.loaded}: ${n} ${T_TXT.photoWord}`;
+    uploadTitle.textContent = n > 0 ? T_TXT.addMorePhotos : T_TXT.pickPhotos;
+
+    if (n >= 2) {
+      const koMatches = n >= 4 ? n : n - 1;
+      const rounds = calcSwissRounds(n);
+      const swMatches = rounds * Math.floor(n / 2);
+      estKnockoutEl.textContent = `${koMatches} ${T_TXT.choicesWord}`;
+      estSwissEl.textContent = `${swMatches} ${T_TXT.choicesWord} ${E.dot} ${rounds} ${T_TXT.toursShort}`;
+      startBtn.disabled = false;
+      startBtn.textContent = `${T_TXT.start} (${n} ${T_TXT.photoWord})`;
+    } else {
+      estKnockoutEl.textContent = `~50 ${T_TXT.choicesWord}`;
+      estSwissEl.textContent = `~150 ${T_TXT.choicesWord}`;
+      startBtn.disabled = true;
+      startBtn.textContent = n === 1 ? T_TXT.need1More : T_TXT.need2;
+    }
+
+    thumbStrip.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    for (const id of draftPhotos) {
+      const p = photoById(id);
+      if (!p) continue;
+      const div = document.createElement('div');
+      div.className = 'thumb-item';
+      const img = document.createElement('img');
+      img.src = p.url;
+      img.loading = 'lazy';
+      img.alt = '';
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'thumb-del';
+      del.textContent = E.close;
+      del.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeDraftPhoto(id);
+      });
+      div.appendChild(img);
+      div.appendChild(del);
+      frag.appendChild(div);
+    }
+    thumbStrip.appendChild(frag);
+  }
+
+  function removeDraftPhoto(id) {
+    draftPhotos = draftPhotos.filter(x => x !== id);
+    idbSaveSession();
+    gcUnusedPhotos();
+    updateSetupUI();
+  }
+
+  function clearDraftPhotos() {
+    if (!draftPhotos.length) return;
+    if (!confirm(T_TXT.confirmClear)) return;
+    draftPhotos = [];
+    T = null;
+    undoStack = [];
+    idbSaveSession();
+    gcUnusedPhotos();
+    updateSetupUI();
+  }
+
+  // TOURNAMENT ENGINE
+  function createEmptyStats(ids) {
+    const stats = {};
+    ids.forEach((id, idx) => {
+      stats[id] = {
+        wins: 0, losses: 0, byes: 0, points: 0,
+        eliminatedStage: -1, eliminatedBy: null,
+        opponents: [], defeated: [], hadBye: false, seed: idx
+      };
+    });
+    return stats;
+  }
+
+  function getBracketLabel(size) {
+    if (size === 2) return T_TXT.finalWord;
+    return `1/${size / 2} ${T_TXT.finalsGen}`;
+  }
+
+  function startTournament() {
+    if (draftPhotos.length < 2) return;
+    const ids = shuffle(draftPhotos);
+    undoStack = [];
+    viewingRecord = null;
+    returnFromHistory = false;
+
+    if (selectedMode === 'knockout') initKnockout(ids);
+    else initSwiss(ids);
+
+    T.runId = 'run_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    T.createdAt = Date.now();
+    T.title = `${T_TXT.defaultTop} (${ids.length} ${T_TXT.photoWord})`;
+
+    idbSaveSession();
+    renderArena();
+    showScreen('arena');
+  }
+
+  function initKnockout(ids) {
+    const n = ids.length;
+    const P = Math.pow(2, Math.floor(Math.log2(n)));
+    const totalMatches = n >= 4 ? n : n - 1;
+
+    T = {
+      mode: 'knockout',
+      phase: 'active',
+      koStage: 0,
+      koSubPhase: 'bracket',
+      koBracketSize: P,
+      koByes: [],
+      koRoundWinners: [],
+      koSfWinners: [],
+      koSfLosers: [],
+      koStageNames: {},
+      queue: [],
+      matchIndex: 0,
+      completedMatches: 0,
+      totalMatchesEst: totalMatches,
+      roundLabel: '',
+      stats: createEmptyStats(ids),
+      ranks: { 1: null, 2: null, 3: null, 4: null },
+      finalRanking: []
+    };
+
+    if (n > P) {
+      const playInMatches = n - P;
+      const numPlaying = playInMatches * 2;
+      const playing = ids.slice(0, numPlaying);
+      T.koByes = ids.slice(numPlaying);
+      T.koSubPhase = 'playin';
+      T.koStage = 0;
+      T.koStageNames[0] = T_TXT.playinShort;
+      T.roundLabel = T_TXT.playinFull;
+      T.queue = [];
+      for (let i = 0; i < playing.length; i += 2) {
+        T.queue.push([playing[i], playing[i + 1]]);
+      }
+      T.matchIndex = 0;
+    } else {
+      setupKnockoutBracketRound(ids, P, 0);
+    }
+  }
+
+  function setupKnockoutBracketRound(ids, bracketSize, stageNum) {
+    T.koBracketSize = bracketSize;
+    T.koStage = stageNum;
+    T.koRoundWinners = [];
+    T.matchIndex = 0;
+    T.queue = [];
+    for (let i = 0; i < ids.length; i += 2) {
+      T.queue.push([ids[i], ids[i + 1]]);
+    }
+
+    const label = getBracketLabel(bracketSize);
+    T.koStageNames[stageNum] = label;
+    T.roundLabel = label;
+    T.koSubPhase = bracketSize === 2 ? 'final' : 'bracket';
+  }
+
+  function stepKnockout(winnerId, loserId) {
+    T.stats[winnerId].wins++;
+    T.stats[loserId].losses++;
+    T.stats[winnerId].opponents.push(loserId);
+    T.stats[loserId].opponents.push(winnerId);
+    T.stats[winnerId].defeated.push(loserId);
+    T.completedMatches++;
+    T.matchIndex++;
+
+    if (T.koSubPhase === 'playin') {
+      T.stats[loserId].eliminatedStage = T.koStage;
+      T.stats[loserId].eliminatedBy = winnerId;
+      T.koRoundWinners.push(winnerId);
+      if (T.matchIndex >= T.queue.length) {
+        const nextIds = shuffle([...T.koRoundWinners, ...T.koByes]);
+        T.koByes = [];
+        setupKnockoutBracketRound(nextIds, T.koBracketSize, T.koStage + 1);
+      }
+    } else if (T.koSubPhase === 'bracket') {
+      if (T.koBracketSize === 4) {
+        T.koSfWinners.push(winnerId);
+        T.koSfLosers.push(loserId);
+        if (T.matchIndex >= T.queue.length) {
+          T.koSubPhase = 'third_place';
+          T.roundLabel = T_TXT.thirdMatch;
+          T.queue = [[T.koSfLosers[0], T.koSfLosers[1]]];
+          T.matchIndex = 0;
+        }
+      } else {
+        T.stats[loserId].eliminatedStage = T.koStage;
+        T.stats[loserId].eliminatedBy = winnerId;
+        T.koRoundWinners.push(winnerId);
+        if (T.matchIndex >= T.queue.length) {
+          setupKnockoutBracketRound(T.koRoundWinners, T.koBracketSize / 2, T.koStage + 1);
+        }
+      }
+    } else if (T.koSubPhase === 'third_place') {
+      T.ranks[3] = winnerId;
+      T.ranks[4] = loserId;
+      T.stats[winnerId].eliminatedStage = 997;
+      T.stats[loserId].eliminatedStage = 996;
+      T.koSubPhase = 'final';
+      T.roundLabel = T_TXT.finalWord;
+      T.queue = [[T.koSfWinners[0], T.koSfWinners[1]]];
+      T.matchIndex = 0;
+    } else if (T.koSubPhase === 'final') {
+      T.ranks[1] = winnerId;
+      T.ranks[2] = loserId;
+      T.stats[winnerId].eliminatedStage = 999;
+      T.stats[loserId].eliminatedStage = 998;
+      T.phase = 'done';
+      computeKnockoutRanking();
+    }
+  }
+
+  function computeKnockoutRanking() {
+    const rankMap = {};
+    const ranking = [];
+
+    const pushRank = (id, rank, badge, detail) => {
+      rankMap[id] = rank;
+      const st = T.stats[id];
+      ranking.push({ id, rank, badge, detail, wins: st.wins, losses: st.losses });
+    };
+
+    if (T.ranks[1]) pushRank(T.ranks[1], 1, `${E.trophy} ${T_TXT.winner}`, T_TXT.champion);
+    if (T.ranks[2]) pushRank(T.ranks[2], 2, `${E.silver} 2 ${T_TXT.place}`, T_TXT.finalist);
+    if (T.ranks[3]) pushRank(T.ranks[3], 3, `${E.bronze} 3 ${T_TXT.place}`, T_TXT.thirdWinner);
+    if (T.ranks[4]) pushRank(T.ranks[4], 4, `4 ${T_TXT.place}`, T_TXT.semifinalist);
+
+    const allIds = Object.keys(T.stats);
+    let maxStage = -1;
+    for (const id of allIds) {
+      const s = T.stats[id].eliminatedStage;
+      if (s < 900 && s > maxStage) maxStage = s;
+    }
+
+    let nextRank = ranking.length + 1;
+    for (let s = maxStage; s >= 0; s--) {
+      const group = allIds.filter(id => T.stats[id].eliminatedStage === s);
+      group.sort((a, b) => {
+        const rA = rankMap[T.stats[a].eliminatedBy] || 9999;
+        const rB = rankMap[T.stats[b].eliminatedBy] || 9999;
+        if (rA !== rB) return rA - rB;
+        return T.stats[b].wins - T.stats[a].wins;
+      });
+
+      const stageName = T.koStageNames[s] || `${T_TXT.roundWord} ${s + 1}`;
+      for (const id of group) {
+        const oppRank = rankMap[T.stats[id].eliminatedBy];
+        const detail = oppRank ? `${stageName} ${E.dot} ${T_TXT.lostTo} #${oppRank}` : stageName;
+        pushRank(id, nextRank++, stageName, detail);
+      }
+    }
+
+    T.finalRanking = ranking;
+  }
+
+  function initSwiss(ids) {
+    const n = ids.length;
+    const totalRounds = calcSwissRounds(n);
+    T = {
+      mode: 'swiss',
+      phase: 'active',
+      swissRound: 1,
+      swissTotalRounds: totalRounds,
+      queue: [],
+      matchIndex: 0,
+      completedMatches: 0,
+      totalMatchesEst: totalRounds * Math.floor(n / 2),
+      roundLabel: '',
+      stats: createEmptyStats(ids),
+      ranks: {},
+      finalRanking: []
+    };
+    setupSwissRound(1);
+  }
+
+  function getBuchholz(id, stats) {
+    return stats[id].opponents.reduce((sum, opp) => sum + stats[opp].points, 0);
+  }
+
+  function pairSwissPool(pool, stats) {
+    const n = pool.length;
+    const used = new Array(n).fill(false);
+    const pairs = [];
+    let ops = 0;
+
+    function backtrack(firstIdx, allowRematch) {
+      if (++ops > 15000) return false;
+      while (firstIdx < n && used[firstIdx]) firstIdx++;
+      if (firstIdx >= n) return true;
+      used[firstIdx] = true;
+      const a = pool[firstIdx];
+      const oppList = stats[a].opponents;
+
+      for (let pass = 0; pass < (allowRematch ? 2 : 1); pass++) {
+        for (let j = firstIdx + 1; j < n; j++) {
+          if (used[j]) continue;
+          const b = pool[j];
+          const isRematch = oppList.includes(b);
+          if (pass === 0 && isRematch) continue;
+          if (pass === 1 && !isRematch) continue;
+          used[j] = true;
+          pairs.push([a, b]);
+          if (backtrack(firstIdx + 1, allowRematch)) return true;
+          pairs.pop();
+          used[j] = false;
+        }
+      }
+      used[firstIdx] = false;
+      return false;
+    }
+
+    if (backtrack(0, false)) return pairs;
+    used.fill(false);
+    pairs.length = 0;
+    ops = 0;
+    backtrack(0, true);
+    return pairs;
+  }
+
+  function setupSwissRound(roundNum) {
+    T.swissRound = roundNum;
+    T.roundLabel = `${T_TXT.tourWord} ${roundNum} ${T_TXT.ofWord} ${T.swissTotalRounds}`;
+    T.matchIndex = 0;
+
+    const allIds = Object.keys(T.stats);
+    allIds.sort((a, b) => {
+      const sa = T.stats[a];
+      const sb = T.stats[b];
+      if (sb.points !== sa.points) return sb.points - sa.points;
+      const bhDiff = getBuchholz(b, T.stats) - getBuchholz(a, T.stats);
+      if (bhDiff !== 0) return bhDiff;
+      return sa.seed - sb.seed;
+    });
+
+    const pool = allIds.slice();
+    if (pool.length % 2 === 1) {
+      let byeIdx = -1;
+      for (let i = pool.length - 1; i >= 0; i--) {
+        if (!T.stats[pool[i]].hadBye) { byeIdx = i; break; }
+      }
+      if (byeIdx === -1) byeIdx = pool.length - 1;
+      const byeId = pool.splice(byeIdx, 1)[0];
+      T.stats[byeId].hadBye = true;
+      T.stats[byeId].byes++;
+      T.stats[byeId].points++;
+    }
+
+    T.queue = pairSwissPool(pool, T.stats);
+  }
+
+  function stepSwiss(winnerId, loserId) {
+    T.stats[winnerId].wins++;
+    T.stats[winnerId].points++;
+    T.stats[loserId].losses++;
+    T.stats[winnerId].opponents.push(loserId);
+    T.stats[loserId].opponents.push(winnerId);
+    T.stats[winnerId].defeated.push(loserId);
+    T.completedMatches++;
+    T.matchIndex++;
+
+    if (T.matchIndex >= T.queue.length) {
+      if (T.swissRound < T.swissTotalRounds) {
+        setupSwissRound(T.swissRound + 1);
+      } else {
+        T.phase = 'done';
+        computeSwissRanking();
+      }
+    }
+  }
+
+  function computeSwissRanking() {
+    const ids = Object.keys(T.stats);
+    const bhMap = {};
+    const sbMap = {};
+
+    for (const id of ids) {
+      bhMap[id] = getBuchholz(id, T.stats);
+      sbMap[id] = T.stats[id].defeated.reduce((sum, opp) => sum + T.stats[opp].points, 0);
+    }
+
+    ids.sort((a, b) => {
+      const sa = T.stats[a];
+      const sb = T.stats[b];
+      if (sb.points !== sa.points) return sb.points - sa.points;
+      if (bhMap[b] !== bhMap[a]) return bhMap[b] - bhMap[a];
+      if (sbMap[b] !== sbMap[a]) return sbMap[b] - sbMap[a];
+      if (sa.defeated.includes(b)) return -1;
+      if (sb.defeated.includes(a)) return 1;
+      if (sb.wins !== sa.wins) return sb.wins - sa.wins;
+      return sa.seed - sb.seed;
+    });
+
+    T.finalRanking = ids.map((id, idx) => {
+      const rank = idx + 1;
+      const st = T.stats[id];
+      const badge = rank === 1 ? `${E.trophy} ${T_TXT.winner}`
+        : rank === 2 ? `${E.silver} 2 ${T_TXT.place}`
+        : rank === 3 ? `${E.bronze} 3 ${T_TXT.place}`
+        : `${rank} ${T_TXT.place}`;
+      const detail = `${st.points} ${T_TXT.ptsShort} ${E.dot} ${st.wins} ${T_TXT.winShort} / ${st.losses} ${T_TXT.lossShort} ${E.dot} ${T_TXT.bhShort} ${bhMap[id]}`;
+      return { id, rank, badge, detail, wins: st.wins, losses: st.losses };
+    });
+  }
+
+  // HISTORY MANAGEMENT
+  function upsertHistoryFromT(tObj) {
+    if (!tObj || tObj.phase !== 'done') return null;
+    if (!tObj.runId) tObj.runId = 'run_' + Date.now().toString(36);
+    if (!tObj.createdAt) tObj.createdAt = Date.now();
+    if (!tObj.title) tObj.title = `${T_TXT.defaultTop} (${tObj.finalRanking.length} ${T_TXT.photoWord})`;
+
+    const record = {
+      id: tObj.runId,
+      title: tObj.title,
+      createdAt: tObj.createdAt,
+      mode: tObj.mode,
+      photoCount: tObj.finalRanking.length,
+      finalRanking: tObj.finalRanking,
+      stats: tObj.stats
+    };
+
+    const idx = historyList.findIndex(h => h.id === record.id);
+    if (idx >= 0) historyList[idx] = record;
+    else historyList.unshift(record);
+    historyList.sort((a, b) => b.createdAt - a.createdAt);
+
+    idbPutHistory(record);
+    updateHistoryBadge();
+    return record;
+  }
+
+  function removeHistoryEntry(id) {
+    historyList = historyList.filter(h => h.id !== id);
+    idbDeleteHistory(id);
+    updateHistoryBadge();
+    gcUnusedPhotos();
+  }
+
+  function renameRecord(record) {
+    if (!record) return;
+    const next = prompt(T_TXT.promptRename, record.title || '');
+    if (next === null) return;
+    const trimmed = next.trim();
+    if (!trimmed) return;
+    record.title = trimmed;
+    if (T && T.runId === record.id) {
+      T.title = trimmed;
+      idbSaveSession();
+    }
+    const hItem = historyList.find(h => h.id === record.id);
+    if (hItem) {
+      hItem.title = trimmed;
+      idbPutHistory(hItem);
+    }
+  }
+
+  function replayWithPhotos(record) {
+    if (!record) return;
+    if (T && T.phase === 'active' && !confirm(T_TXT.confirmReplaceDraft)) return;
+    const ids = (record.finalRanking || []).map(r => r.id).filter(id => photoPool.has(id));
+    if (ids.length < 2) return;
+    draftPhotos = ids;
+    T = null;
+    undoStack = [];
+    viewingRecord = null;
+    returnFromHistory = false;
+    idbSaveSession();
+    gcUnusedPhotos();
+    updateSetupUI();
+    showScreen('setup');
+  }
+
+  function renderHistoryScreen() {
+    updateHistoryBadge();
+    histListEl.innerHTML = '';
+
+    if (!historyList.length) {
+      const empty = document.createElement('div');
+      empty.className = 'hist-empty';
+      empty.textContent = `${E.books} ${T_TXT.historyEmpty}`;
+      histListEl.appendChild(empty);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    for (const h of historyList) {
+      const card = document.createElement('div');
+      card.className = 'hist-card';
+
+      const topIds = (h.finalRanking || []).slice(0, 3).map(r => r.id);
+      const collageClass = topIds.length <= 2 ? 'hist-collage count-2' : 'hist-collage';
+      let collageHtml = '';
+      topIds.forEach((id, i) => {
+        const p = photoById(id);
+        if (p) collageHtml += `<img class="${i === 0 ? 'c1' : ''}" src="${p.url}" loading="lazy" alt="">`;
+      });
+
+      const modeLabel = h.mode === 'swiss' ? T_TXT.swShort : T_TXT.koShort;
+      const dateStr = formatDate(h.createdAt);
+
+      card.innerHTML = `
+        <div class="hist-card-main">
+          <div class="${collageClass}">${collageHtml}</div>
+          <div class="hist-info">
+            <div class="hist-title">${escapeHtml(h.title || T_TXT.defaultTop)}</div>
+            <div class="hist-meta">${h.photoCount} ${T_TXT.photoWord} ${E.dot} ${escapeHtml(modeLabel)}</div>
+            <div class="hist-meta">${escapeHtml(dateStr)}</div>
+          </div>
+        </div>
+        <div class="hist-actions">
+          <button type="button" class="hist-btn open">${E.trophy} ${T_TXT.openTop}</button>
+          <button type="button" class="hist-btn rename">${E.pencil}</button>
+          <button type="button" class="hist-btn replay">${E.replay}</button>
+          <button type="button" class="hist-btn del">${E.close}</button>
+        </div>
+      `;
+
+      const openFn = () => {
+        viewingRecord = h;
+        returnFromHistory = true;
+        renderResults(h);
+        showScreen('results');
+      };
+
+      card.querySelector('.hist-card-main').addEventListener('click', openFn);
+      card.querySelector('.hist-btn.open').addEventListener('click', openFn);
+      card.querySelector('.hist-btn.rename').addEventListener('click', () => {
+        renameRecord(h);
+        renderHistoryScreen();
+      });
+      card.querySelector('.hist-btn.replay').addEventListener('click', () => replayWithPhotos(h));
+      card.querySelector('.hist-btn.del').addEventListener('click', () => {
+        if (!confirm(T_TXT.confirmDelHist)) return;
+        removeHistoryEntry(h.id);
+        renderHistoryScreen();
+      });
+
+      frag.appendChild(card);
+    }
+    histListEl.appendChild(frag);
+  }
+
+  // MATCH EXECUTION & UNDO
+  function getCurrentPair() {
+    if (!T || T.phase !== 'active') return null;
+    return T.queue[T.matchIndex] || null;
+  }
+
+  function chooseWinner(side) {
+    if (isTransitioning || !T || T.phase !== 'active') return;
+    const pair = getCurrentPair();
+    if (!pair) return;
+
+    const winnerId = side === 'a' ? pair[0] : pair[1];
+    const loserId = side === 'a' ? pair[1] : pair[0];
+    const chosenCard = side === 'a' ? cardA : cardB;
+
+    isTransitioning = true;
+    chosenCard.classList.add('chosen');
+    undoStack.push(JSON.parse(JSON.stringify(T)));
+
+    if (T.mode === 'knockout') stepKnockout(winnerId, loserId);
+    else stepSwiss(winnerId, loserId);
+
+    let savedRecord = null;
+    if (T.phase === 'done') {
+      savedRecord = upsertHistoryFromT(T);
+    }
+    idbSaveSession();
+
+    setTimeout(() => {
+      chosenCard.classList.remove('chosen');
+      isTransitioning = false;
+      if (T.phase === 'done') {
+        viewingRecord = savedRecord || T;
+        returnFromHistory = false;
+        renderResults(viewingRecord);
+        showScreen('results');
+      } else {
+        renderArena();
+      }
+    }, 145);
+  }
+
+  function undoLastMove() {
+    if (!undoStack.length || isTransitioning) return;
+    if (T && T.phase === 'done' && T.runId) {
+      // Remove premature history entry while stepping back before final
+      removeHistoryEntry(T.runId);
+    }
+    T = undoStack.pop();
+    viewingRecord = null;
+    returnFromHistory = false;
+    idbSaveSession();
+    renderArena();
+    showScreen('arena');
+  }
+
+  function renderArena() {
+    if (!T || T.phase !== 'active') return;
+    const pair = getCurrentPair();
+    if (!pair) return;
+
+    const pA = photoById(pair[0]);
+    const pB = photoById(pair[1]);
+    if (!pA || !pB) return;
+
+    imgA.src = pA.url;
+    imgB.src = pB.url;
+
+    arenaStageEl.textContent = T.roundLabel;
+    const pairNum = T.matchIndex + 1;
+    const pairTotal = T.queue.length;
+    const overallDone = T.completedMatches;
+    const overallTotal = Math.max(1, T.totalMatchesEst);
+    arenaSubEl.textContent = `${T_TXT.pairWord} ${pairNum} ${T_TXT.ofWord} ${pairTotal} ${E.dot} ${T_TXT.totalCap} ${overallDone}/${overallTotal}`;
+
+    const pct = Math.min(100, Math.round((overallDone / overallTotal) * 100));
+    arenaProgressFill.style.width = `${pct}%`;
+
+    undoBtn.disabled = undoStack.length === 0;
+  }
+
+  function renderResults(record) {
+    if (!record || !record.finalRanking) return;
+    viewingRecord = record;
+    const list = record.finalRanking;
+
+    resultsHeading.textContent = record.title || T_TXT.resultsHeading;
+    resSavedBadge.style.display = 'inline-block';
+
+    const isLiveFinished = (!returnFromHistory && T && T.phase === 'done' && T.runId === record.id);
+    undoFinalBtn.style.display = (isLiveFinished && undoStack.length > 0) ? 'inline-flex' : 'none';
+    fullTopTitle.textContent = `${T_TXT.fullTop} (${T_TXT.totalLow} ${list.length})`;
+
+    podiumEl.innerHTML = '';
+    if (list.length >= 1) {
+      const r1 = list[0];
+      const p1 = photoById(r1.id);
+      if (p1) {
+        const champ = document.createElement('div');
+        champ.className = 'champ-card';
+        champ.innerHTML = `
+          <div class="champ-header">
+            <span class="champ-badge">${E.trophy} 1 ${T_TXT.place} ${E.dot} ${T_TXT.winner}</span>
+            <span class="stat-line">${escapeHtml(r1.detail)}</span>
+          </div>
+          <div class="champ-img-wrap">
+            <img src="${p1.url}" alt="">
+            <div class="zoom-pill">${E.zoom} ${T_TXT.zoomBtn}</div>
+          </div>
+          <div class="champ-footer">
+            <div class="meta-stack">
+              <div class="file-name">${escapeHtml(p1.name)}</div>
+              <div class="stat-line">${T_TXT.winsCap}: ${r1.wins} ${E.dot} ${T_TXT.lossesCap}: ${r1.losses}</div>
+            </div>
+            <button type="button" class="save-btn">${E.save} ${T_TXT.save}</button>
+          </div>
+        `;
+        champ.querySelector('.champ-img-wrap').addEventListener('click', () => openResultsLightbox(0));
+        champ.querySelector('.save-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          savePhoto(r1.id);
+        });
+        podiumEl.appendChild(champ);
+      }
+    }
+
+    if (list.length >= 2) {
+      const runners = document.createElement('div');
+      runners.className = 'runners-grid';
+      [1, 2].forEach((idx) => {
+        if (!list[idx]) return;
+        const item = list[idx];
+        const p = photoById(item.id);
+        if (!p) return;
+        const medal = idx === 1 ? `${E.silver} 2 ${T_TXT.place}` : `${E.bronze} 3 ${T_TXT.place}`;
+        const card = document.createElement('div');
+        card.className = `runner-card rank-${item.rank}`;
+        card.innerHTML = `
+          <div class="runner-badge">${medal}</div>
+          <div class="runner-img-wrap"><img src="${p.url}" alt=""></div>
+          <div class="meta-stack">
+            <div class="file-name">${escapeHtml(p.name)}</div>
+            <div class="stat-line">${escapeHtml(item.detail)}</div>
+          </div>
+        `;
+        card.addEventListener('click', () => openResultsLightbox(idx));
+        runners.appendChild(card);
+      });
+      podiumEl.appendChild(runners);
+    }
+
+    renderFullRankingItems();
+  }
+
+  function renderFullRankingItems() {
+    if (!viewingRecord) return;
+    const list = viewingRecord.finalRanking;
+    fullRankingContainer.innerHTML = '';
+    fullRankingContainer.className = resultsView === 'grid' ? 'ranking-grid' : 'ranking-list';
+
+    const frag = document.createDocumentFragment();
+    list.forEach((item, idx) => {
+      const p = photoById(item.id);
+      if (!p) return;
+
+      if (resultsView === 'grid') {
+        const card = document.createElement('div');
+        card.className = 'grid-card';
+        card.innerHTML = `
+          <div class="grid-img-box">
+            <img src="${p.url}" loading="lazy" alt="">
+            <div class="grid-rank-pill">#${item.rank}</div>
+          </div>
+          <div class="grid-meta">
+            <div class="file-name">${escapeHtml(p.name)}</div>
+            <div class="stat-line">${escapeHtml(item.detail)}</div>
+          </div>
+        `;
+        card.addEventListener('click', () => openResultsLightbox(idx));
+        frag.appendChild(card);
+      } else {
+        const row = document.createElement('div');
+        row.className = 'rank-row';
+        const topCls = item.rank <= 3 ? `top${item.rank}` : '';
+        row.innerHTML = `
+          <div class="rank-num ${topCls}">#${item.rank}</div>
+          <div class="rank-thumb"><img src="${p.url}" loading="lazy" alt=""></div>
+          <div class="rank-info">
+            <div class="rank-stage">${escapeHtml(item.badge)}</div>
+            <div class="rank-detail">${escapeHtml(p.name)} ${E.dot} ${escapeHtml(item.detail)}</div>
+          </div>
+          <div class="rank-open-hint">${E.zoom}</div>
+        `;
+        row.addEventListener('click', () => openResultsLightbox(idx));
+        frag.appendChild(row);
+      }
+    });
+    fullRankingContainer.appendChild(frag);
+  }
+
+  async function savePhoto(id) {
+    const p = photoById(id);
+    if (!p) return;
+    const orig = originalFiles.get(id);
+    const fallbackName = p.name || `top-${id}.jpg`;
+    const fileToShare = orig || new File([p.blob], fallbackName.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+
+    if (navigator.canShare && navigator.canShare({ files: [fileToShare] })) {
+      try {
+        await navigator.share({ files: [fileToShare], title: fallbackName });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    const a = document.createElement('a');
+    const tempUrl = orig ? URL.createObjectURL(orig) : p.url;
+    a.href = tempUrl;
+    a.download = fallbackName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    if (orig) setTimeout(() => URL.revokeObjectURL(tempUrl), 2000);
+  }
+
+  // LIGHTBOX
+  const LB = {
+    open: false, context: 'battle', battleSide: 'a', resultIndex: 0,
+    scale: 1, tx: 0, ty: 0, imgW: 1, imgH: 1,
+    mode: 'none', startX: 0, startY: 0, startTx: 0, startTy: 0,
+    movedDist: 0, pinchStartDist: 0, pinchStartScale: 1,
+    lastTapTime: 0, lastTapX: 0, lastTapY: 0
+  };
+
+  function applyLbTransform() {
+    lbImg.style.transform = `translate3d(${LB.tx}px, ${LB.ty}px, 0) scale(${LB.scale})`;
+    lbZoomToggle.textContent = LB.scale > 1.1 ? `${E.zoom} 1x` : `${E.zoom} 2x`;
+  }
+
+  function clampLbPan() {
+    if (LB.scale <= 1) { LB.tx = 0; LB.ty = 0; return; }
+    const stageW = lbStage.clientWidth || window.innerWidth;
+    const stageH = lbStage.clientHeight || window.innerHeight;
+    const ratio = Math.min(stageW / LB.imgW, stageH / LB.imgH);
+    const baseW = LB.imgW * ratio;
+    const baseH = LB.imgH * ratio;
+    const maxX = Math.max(0, (baseW * LB.scale - stageW) / 2 + 12);
+    const maxY = Math.max(0, (baseH * LB.scale - stageH) / 2 + 12);
+    LB.tx = Math.max(-maxX, Math.min(maxX, LB.tx));
+    LB.ty = Math.max(-maxY, Math.min(maxY, LB.ty));
+  }
+
+  function resetLbZoom() {
+    LB.scale = 1; LB.tx = 0; LB.ty = 0;
+    applyLbTransform();
+  }
+
+  function openBattleLightbox(side) {
+    if (!getCurrentPair()) return;
+    LB.open = true;
+    LB.context = 'battle';
+    LB.battleSide = side;
+    lightbox.classList.add('open');
+    lightbox.setAttribute('aria-hidden', 'false');
+    loadLbContent();
+  }
+
+  function openResultsLightbox(index) {
+    if (!viewingRecord || !viewingRecord.finalRanking.length) return;
+    LB.open = true;
+    LB.context = 'results';
+    LB.resultIndex = Math.max(0, Math.min(viewingRecord.finalRanking.length - 1, index));
+    lightbox.classList.add('open');
+    lightbox.setAttribute('aria-hidden', 'false');
+    loadLbContent();
+  }
+
+  function closeLightbox() {
+    LB.open = false;
+    lightbox.classList.remove('open');
+    lightbox.setAttribute('aria-hidden', 'true');
+    resetLbZoom();
+  }
+
+  function loadLbContent(preserveZoom = false) {
+    if (!preserveZoom) resetLbZoom();
+
+    if (LB.context === 'battle') {
+      const pair = getCurrentPair();
+      if (!pair) { closeLightbox(); return; }
+      const id = LB.battleSide === 'a' ? pair[0] : pair[1];
+      const p = photoById(id);
+      if (!p) return;
+
+      LB.imgW = p.width || 1000;
+      LB.imgH = p.height || 1000;
+      lbImg.src = p.url;
+      lbTitle.textContent = `${LB.battleSide === 'a' ? T_TXT.optionA : T_TXT.optionB} ${E.dot} ${p.name}`;
+      lbHint.textContent = T_TXT.zoomHint;
+
+      const otherLabel = LB.battleSide === 'a' ? T_TXT.letterB : T_TXT.letterA;
+      const curLabel = LB.battleSide === 'a' ? T_TXT.letterA : T_TXT.letterB;
+      lbBottombar.innerHTML = `
+        <button type="button" class="lb-btn" id="lb-swap">${E.swap} ${T_TXT.opponent} (${otherLabel})</button>
+        <button type="button" class="lb-btn choose" id="lb-pick">${E.check} ${T_TXT.choose} (${curLabel})</button>
+      `;
+      document.getElementById('lb-swap').addEventListener('click', () => {
+        LB.battleSide = LB.battleSide === 'a' ? 'b' : 'a';
+        loadLbContent(true);
+      });
+      document.getElementById('lb-pick').addEventListener('click', () => {
+        const chosen = LB.battleSide;
+        closeLightbox();
+        chooseWinner(chosen);
+      });
+    } else {
+      if (!viewingRecord) { closeLightbox(); return; }
+      const list = viewingRecord.finalRanking;
+      const item = list[LB.resultIndex];
+      if (!item) return;
+      const p = photoById(item.id);
+      if (!p) return;
+
+      LB.imgW = p.width || 1000;
+      LB.imgH = p.height || 1000;
+      lbImg.src = p.url;
+      lbTitle.textContent = `#${item.rank} ${E.dot} ${p.name}`;
+      lbHint.textContent = `${item.detail} ${E.dot} ${T_TXT.swipeHint}`;
+
+      lbBottombar.innerHTML = `
+        <button type="button" class="lb-btn" id="lb-prev" ${LB.resultIndex === 0 ? 'disabled' : ''}>${E.prev} ${T_TXT.prevShort}</button>
+        <button type="button" class="lb-btn primary" id="lb-save">${E.save} ${T_TXT.save}</button>
+        <button type="button" class="lb-btn" id="lb-next" ${LB.resultIndex >= list.length - 1 ? 'disabled' : ''}>${T_TXT.nextShort} ${E.next}</button>
+      `;
+      document.getElementById('lb-prev').addEventListener('click', () => {
+        if (LB.resultIndex > 0) { LB.resultIndex--; loadLbContent(false); }
+      });
+      document.getElementById('lb-next').addEventListener('click', () => {
+        if (LB.resultIndex < list.length - 1) { LB.resultIndex++; loadLbContent(false); }
+      });
+      document.getElementById('lb-save').addEventListener('click', () => savePhoto(item.id));
+    }
+  }
+
+  lbZoomToggle.addEventListener('click', () => {
+    if (LB.scale > 1.1) resetLbZoom();
+    else { LB.scale = 2.4; clampLbPan(); applyLbTransform(); }
+  });
+
+  lbClose.addEventListener('click', closeLightbox);
+
+  lbStage.addEventListener('touchstart', (e) => {
+    if (!LB.open) return;
+    e.preventDefault();
+    if (e.touches.length === 2) {
+      LB.mode = 'pinch';
+      LB.pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
+      LB.pinchStartScale = LB.scale;
+    } else if (e.touches.length === 1) {
+      LB.mode = 'pan';
+      LB.startX = e.touches[0].clientX;
+      LB.startY = e.touches[0].clientY;
+      LB.startTx = LB.tx;
+      LB.startTy = LB.ty;
+      LB.movedDist = 0;
+    }
+  }, { passive: false });
+
+  lbStage.addEventListener('touchmove', (e) => {
+    if (!LB.open) return;
+    e.preventDefault();
+    if (e.touches.length === 2 && LB.mode === 'pinch') {
+      const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      LB.scale = Math.max(1, Math.min(4.5, LB.pinchStartScale * (dist / LB.pinchStartDist)));
+      clampLbPan();
+      applyLbTransform();
+    } else if (e.touches.length === 1 && LB.mode === 'pan') {
+      const dx = e.touches[0].clientX - LB.startX;
+      const dy = e.touches[0].clientY - LB.startY;
+      LB.movedDist = Math.max(LB.movedDist, Math.hypot(dx, dy));
+      if (LB.scale > 1.02) {
+        LB.tx = LB.startTx + dx;
+        LB.ty = LB.startTy + dy;
+        clampLbPan();
+        applyLbTransform();
+      }
+    }
+  }, { passive: false });
+
+  lbStage.addEventListener('touchend', (e) => {
+    if (!LB.open) return;
+    if (e.touches.length === 1) {
+      LB.mode = 'pan';
+      LB.startX = e.touches[0].clientX;
+      LB.startY = e.touches[0].clientY;
+      LB.startTx = LB.tx;
+      LB.startTy = LB.ty;
+      return;
+    }
+
+    if (e.touches.length === 0 && LB.mode === 'pan') {
+      const touch = e.changedTouches[0];
+      const dx = touch.clientX - LB.startX;
+      const dy = touch.clientY - LB.startY;
+
+      if (LB.movedDist < 12) {
+        const now = Date.now();
+        if (now - LB.lastTapTime < 280 && Math.hypot(touch.clientX - LB.lastTapX, touch.clientY - LB.lastTapY) < 35) {
+          if (LB.scale > 1.1) resetLbZoom();
+          else {
+            const rect = lbStage.getBoundingClientRect();
+            const offsetX = touch.clientX - (rect.left + rect.width / 2);
+            const offsetY = touch.clientY - (rect.top + rect.height / 2);
+            LB.scale = 2.5;
+            LB.tx = -offsetX * 1.3;
+            LB.ty = -offsetY * 1.3;
+            clampLbPan();
+            applyLbTransform();
+          }
+          LB.lastTapTime = 0;
+          LB.mode = 'none';
+          return;
+        }
+        LB.lastTapTime = now;
+        LB.lastTapX = touch.clientX;
+        LB.lastTapY = touch.clientY;
+      }
+
+      if (LB.scale <= 1.05 && LB.context === 'results' && viewingRecord && Math.abs(dx) > 55 && Math.abs(dy) < 60) {
+        if (dx < 0 && LB.resultIndex < viewingRecord.finalRanking.length - 1) {
+          LB.resultIndex++; loadLbContent(false);
+        } else if (dx > 0 && LB.resultIndex > 0) {
+          LB.resultIndex--; loadLbContent(false);
+        }
+      }
+    }
+    LB.mode = 'none';
+  });
+
+  lbStage.addEventListener('dblclick', () => {
+    if (LB.scale > 1.1) resetLbZoom();
+    else { LB.scale = 2.4; clampLbPan(); applyLbTransform(); }
+  });
+
+  // NAVIGATION & UI EVENTS
+  historyOpenBtn.addEventListener('click', () => {
+    renderHistoryScreen();
+    showScreen('history');
+  });
+
+  histBackBtn.addEventListener('click', () => {
+    updateSetupUI();
+    showScreen('setup');
+  });
+
+  resHistoryBtn.addEventListener('click', () => {
+    renderHistoryScreen();
+    showScreen('history');
+  });
+
+  resRenameBtn.addEventListener('click', () => {
+    if (!viewingRecord) return;
+    renameRecord(viewingRecord);
+    resultsHeading.textContent = viewingRecord.title || T_TXT.resultsHeading;
+  });
+
+  uploadTrigger.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => {
+    handleFiles(e.target.files);
+    e.target.value = '';
+  });
+  clearPhotosBtn.addEventListener('click', clearDraftPhotos);
+
+  document.querySelectorAll('.mode-card').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedMode = btn.dataset.mode;
+      document.querySelectorAll('.mode-card').forEach(b => b.classList.toggle('selected', b === btn));
+    });
+  });
+
+  startBtn.addEventListener('click', startTournament);
+  cardA.addEventListener('click', () => chooseWinner('a'));
+  cardB.addEventListener('click', () => chooseWinner('b'));
+  zoomA.addEventListener('click', (e) => { e.stopPropagation(); openBattleLightbox('a'); });
+  zoomB.addEventListener('click', (e) => { e.stopPropagation(); openBattleLightbox('b'); });
+  undoBtn.addEventListener('click', undoLastMove);
+  undoFinalBtn.addEventListener('click', undoLastMove);
+
+  quitBtn.addEventListener('click', () => {
+    if (!confirm(T_TXT.confirmQuit)) return;
+    T = null; undoStack = [];
+    idbSaveSession();
+    gcUnusedPhotos();
+    updateSetupUI();
+    showScreen('setup');
+  });
+
+  replaySameBtn.addEventListener('click', () => {
+    if (viewingRecord) replayWithPhotos(viewingRecord);
+  });
+
+  newPhotosBtn.addEventListener('click', () => {
+    if (T && T.phase === 'active' && !confirm(T_TXT.confirmReplaceDraft)) return;
+    draftPhotos = [];
+    T = null;
+    undoStack = [];
+    viewingRecord = null;
+    returnFromHistory = false;
+    idbSaveSession();
+    gcUnusedPhotos();
+    updateSetupUI();
+    showScreen('setup');
+  });
+
+  document.querySelectorAll('.view-opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      resultsView = btn.dataset.view;
+      document.querySelectorAll('.view-opt').forEach(b => b.classList.toggle('active', b === btn));
+      renderFullRankingItems();
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (LB.open) {
+      if (e.key === 'Escape') closeLightbox();
+      else if (LB.context === 'results' && viewingRecord) {
+        if (e.key === 'ArrowRight' && LB.resultIndex < viewingRecord.finalRanking.length - 1) {
+          LB.resultIndex++; loadLbContent(false);
+        } else if (e.key === 'ArrowLeft' && LB.resultIndex > 0) {
+          LB.resultIndex--; loadLbContent(false);
+        }
+      }
+      return;
+    }
+    if (arenaScreen.classList.contains('active')) {
+      if (e.key === 'ArrowUp' || e.key === '1') chooseWinner('a');
+      else if (e.key === 'ArrowDown' || e.key === '2') chooseWinner('b');
+      else if (e.key === 'Backspace' || e.key === 'z') undoLastMove();
+    }
+  });
+
+  (async function boot() {
+    applyStaticTexts();
+    const saved = await idbLoadAll();
+    if (saved) {
+      if (saved.photos && saved.photos.length) {
+        saved.photos.sort((a, b) => (a.order || 0) - (b.order || 0));
+        for (const p of saved.photos) {
+          photoPool.set(p.id, {
+            id: p.id, name: p.name, blob: p.blob,
+            url: URL.createObjectURL(p.blob), width: p.width, height: p.height
+          });
+        }
+      }
+
+      if (saved.history && saved.history.length) {
+        historyList = saved.history.filter(h => (h.finalRanking || []).every(r => photoPool.has(r.id)));
+        historyList.sort((a, b) => b.createdAt - a.createdAt);
+      }
+
+      if (saved.meta) {
+        selectedMode = saved.meta.selectedMode || 'knockout';
+        document.querySelectorAll('.mode-card').forEach(b => {
+          b.classList.toggle('selected', b.dataset.mode === selectedMode);
+        });
+
+        if (Array.isArray(saved.meta.draftPhotoIds)) {
+          draftPhotos = saved.meta.draftPhotoIds.filter(id => photoPool.has(id));
+        } else if (saved.photos && saved.photos.length) {
+          // Migrate v1 photos list into draftPhotos
+          draftPhotos = saved.photos.map(p => p.id);
+        }
+
+        if (saved.meta.T) {
+          T = saved.meta.T;
+          undoStack = saved.meta.undoStack || [];
+          const valid = Object.keys(T.stats || {}).every(id => photoPool.has(id));
+          if (valid) {
+            if (T.phase === 'done') {
+              // Auto-migrate v1 finished run into history if missing
+              const rec = upsertHistoryFromT(T);
+              idbSaveSession();
+              updateSetupUI();
+              renderResults(rec || T);
+              showScreen('results');
+              return;
+            }
+            if (T.phase === 'active') {
+              updateSetupUI();
+              renderArena();
+              showScreen('arena');
+              return;
+            }
+          } else {
+            T = null;
+          }
+        }
+      }
+    }
+    updateSetupUI();
+    showScreen('setup');
+  })();
+})();
+</script>
+</body>
+</html>
